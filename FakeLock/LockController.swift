@@ -88,6 +88,7 @@ final class LockController: LockViewDelegate {
 
     private func buildWindows() {
         let screens = NSScreen.screens
+        let background = AppSettings.shared.backgroundConfig
         // 메뉴바가 있는 화면(screens[0])에 로그인 영역을 그려요.
         for (index, screen) in screens.enumerated() {
             let isPrimary = index == 0
@@ -98,7 +99,9 @@ final class LockController: LockViewDelegate {
             window.orderFrontRegardless()
             windows.append(window)
             lockViews.append(view)
-            Wallpaper.blurred(for: screen) { [weak view] image in view?.setBackground(image) }
+            Wallpaper.render(for: screen, config: background) { [weak view] image in
+                view?.setBackground(image, dimmed: background.mode != .color)
+            }
         }
         windows.first?.makeKeyAndOrderFront(nil)
         focusPrimary()
@@ -276,6 +279,9 @@ enum DebugSettings {
     static let maxLockKey = "debugMaxLockSeconds"
     static let lockOnLaunchKey = "debugLockOnLaunch"
     static let selfTestPasswordKey = "debugSelfTestPassword"
+    static let openSettingsKey = "debugOpenSettings"
+    static let recordShortcutKey = "debugRecordShortcut"
+    static let fireLockHotKeyKey = "debugFireLockHotKey"
     static let choices = [0, 15, 30, 60, 300]
 
     /// 기본 30초. `-debugMaxLockSeconds 0`처럼 실행 인자로도 덮어쓸 수 있어요.

@@ -29,7 +29,7 @@ final class LockView: NSView, NSTextFieldDelegate {
         f.setLocalizedDateFormatFromTemplate("MMMMdEEEE")
         return f
     }()
-    private static let timeFormatter: DateFormatter = {
+    static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
         let uses12h = (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? "").contains("a")
         f.dateFormat = uses12h ? "h:mm" : "H:mm"
@@ -85,11 +85,13 @@ final class LockView: NSView, NSTextFieldDelegate {
         clockTimer = nil
     }
 
-    func setBackground(_ image: CGImage?) {
+    /// dimmed: 사진 배경은 글자가 잘 보이게 살짝 어둡게 해요. 단색은 고른 색 그대로 보여 줘요.
+    func setBackground(_ image: CGImage?, dimmed: Bool = true) {
         guard let image else { return }
         CATransaction.begin()
         CATransaction.setAnimationDuration(0.2)
         backgroundLayer.contents = image
+        dimLayer.isHidden = !dimmed
         CATransaction.commit()
     }
 

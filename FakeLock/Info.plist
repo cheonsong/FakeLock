@@ -25,6 +25,16 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>Personal use only.</string>
+	<string>© 2026 cheonsong</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/cheonsong/FakeLock/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>eluwCQJr2SHBcboXPJcGqAuY4JE8Tuwgxq6ij++HXdw=</string>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>

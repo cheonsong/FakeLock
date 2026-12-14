@@ -4,6 +4,10 @@ options:
   deploymentTarget:
     macOS: "13.0"
   createIntermediateGroups: true
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.0
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -14,6 +18,8 @@ targets:
     platform: macOS
     sources:
       - path: FakeLock
+    dependencies:
+      - package: Sparkle
     info:
       path: FakeLock/Info.plist
       properties:
@@ -23,6 +29,14 @@ targets:
         LSUIElement: true
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSHumanReadableCopyright: "© 2026 cheonsong"
+        # Sparkle 자동 업데이트. 피드는 최신 GitHub Release에 첨부된 appcast.xml이에요(README 참고).
+        SUFeedURL: https://github.com/cheonsong/FakeLock/releases/latest/download/appcast.xml
+        SUPublicEDKey: eluwCQJr2SHBcboXPJcGqAuY4JE8Tuwgxq6ij++HXdw=
+        SUEnableAutomaticChecks: true
+        # Developer ID 없이 ad-hoc 서명이라 코드 서명은 신뢰 근거가 못 돼요. EdDSA 서명만 믿도록,
+        # 압축을 풀기 전에 EdDSA를 검사하고(코드 서명 대체 경로 차단) appcast 자체도 서명을 요구해요.
+        SUVerifyUpdateBeforeExtraction: true
+        SURequireSignedFeed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sonny.FakeLock

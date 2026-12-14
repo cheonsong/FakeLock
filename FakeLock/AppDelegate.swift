@@ -1,10 +1,18 @@
 import AppKit
+import Combine
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let lockController = LockController()
     private var statusItem: NSStatusItem!
-    private var lockHotKey: HotKey?
+    private let settings = AppSettings.shared
+    private lazy var shortcutCenter = LockShortcutCenter(settings: settings) { [weak self] in
+        self?.lockController.lock()
+    }
+    private let updater = Updater()
+    private var settingsWindow: SettingsWindowController?
+    private var lockMenuItem: NSMenuItem!
     private var loginItemMenuItem: NSMenuItem!
+    private var cancellables: Set<AnyCancellable> = []
     #if DEBUG
     private var emergencyHotKey: HotKey?
     private var maxLockMenu = NSMenu()
@@ -12,18 +20,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
-
-        lockHotKey = HotKey(keyCode: Shortcut.lockKeyCode, modifiers: Shortcut.lockModifiers) { [weak self] in
-            self?.lockController.lock()
+        if !shortcutCenter.registerStored() {
+            debugLog("stored lock shortcut could not be registered")
         }
+        settings.$lockShortcut
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] combo in self?.updateLockMenuItem(combo) }
+            .store(in: &cancellables)
         #if DEBUG
         emergencyHotKey = HotKey(keyCode: Shortcut.emergencyKeyCode, modifiers: Shortcut.emergencyModifiers) { [weak self] in
             debugLog("emergency unlock (hotkey)")
             self?.lockController.unlock()
         }
-        if DebugSettings.lockOnLaunch {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.lockController.lock() }
-        }
+        runDebugLaunchActions()
         #endif
 
         lockController.onStateChange = { [weak self] locked in
@@ -44,12 +53,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
 
-        let lockItem = NSMenuItem(title: "지금 잠그기", action: #selector(lockNow), keyEquivalent: "l")
-        lockItem.keyEquivalentModifierMask = [.control, .option, .command]
-        lockItem.target = self
-        menu.addItem(lockItem)
+        lockMenuItem = NSMenuItem(title: "지금 잠그기", action: #selector(lockNow), keyEquivalent: "")
+        lockMenuItem.target = self
+        menu.addItem(lockMenuItem)
         menu.addItem(.separator())
 
+        let settingsItem = NSMenuItem(title: "설정…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+        let updateItem = NSMenuItem(title: "업데이트 확인…", action: #selector(checkForUpdates), keyEquivalent: "")
+        updateItem.target = self
+        menu.addItem(updateItem)
         loginItemMenuItem = NSMenuItem(title: "로그인 시 실행", action: #selector(toggleLoginItem), keyEquivalent: "")
         loginItemMenuItem.target = self
         menu.addItem(loginItemMenuItem)
@@ -89,6 +103,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
     }
 
+    /// 메뉴의 단축키 표시를 설정 값에 맞춰요. 단축키를 지웠으면 표시도 없애요.
+    private func updateLockMenuItem(_ combo: KeyCombo?) {
+        lockMenuItem.keyEquivalent = combo?.menuKeyEquivalent ?? ""
+        lockMenuItem.keyEquivalentModifierMask = combo?.modifierFlags ?? []
+        debugLog("menu shortcut → \(combo?.displayString ?? "없음")")
+    }
+
+    @objc private func openSettings() {
+        if settingsWindow == nil {
+            settingsWindow = SettingsWindowController(settings: settings, shortcutCenter: shortcutCenter, updater: updater)
+        }
+        settingsWindow?.show()
+    }
+
+    @objc private func checkForUpdates() {
+        updater.checkForUpdates()
+    }
+
     @objc private func lockNow() {
         // 메뉴가 닫힌 다음에 잠가야 메뉴 트래킹과 겹치지 않아요.
         DispatchQueue.main.async { [weak self] in self?.lockController.lock() }
@@ -107,6 +139,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     #if DEBUG
     @objc private func setMaxLock(_ sender: NSMenuItem) {
         DebugSettings.maxLockSeconds = sender.tag
+    }
+
+    /// 실행 인자로 검증 경로를 태워요. 키 입력을 흉내 내지 않아요(README의 DEBUG 표 참고).
+    private func runDebugLaunchActions() {
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: DebugSettings.openSettingsKey) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.openSettings() }
+        }
+        if let spec = defaults.string(forKey: DebugSettings.recordShortcutKey) {
+            guard let combo = KeyCombo(spec: spec) else {
+                debugLog("debugRecordShortcut: cannot parse \(spec)")
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                guard let self else { return }
+                self.openSettings()
+                debugLog("debugRecordShortcut: recording \(combo.displayString)")
+                self.settingsWindow?.debugRecord(combo)
+            }
+        }
+        if defaults.bool(forKey: DebugSettings.fireLockHotKeyKey) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                guard let self else { return }
+                let current = self.settings.lockShortcut?.displayString ?? "없음"
+                guard let hotKey = self.shortcutCenter.hotKey else {
+                    debugLog("debugFireLockHotKey: no registered hot key (\(current))")
+                    return
+                }
+                debugLog("debugFireLockHotKey: firing \(current)")
+                hotKey.debugFire()
+            }
+        }
+        if DebugSettings.lockOnLaunch {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.lockController.lock() }
+        }
     }
     #endif
 
