@@ -22,7 +22,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
-        NSHumanReadableCopyright: Personal use only.
+        NSHumanReadableCopyright: "© 2026 cheonsong"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sonny.FakeLock
