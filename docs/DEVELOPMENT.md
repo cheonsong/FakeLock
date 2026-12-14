@@ -47,6 +47,13 @@ open -n build/Build/Products/Debug/FakeLock.app --args -debugMaxLockSeconds 30 -
 
 화면 오른쪽 아래에 남은 시간이 보여요. 이 코드는 전부 `#if DEBUG` 안에 있어서 Release 바이너리에는 들어가지 않아요.
 
+## 다국어
+
+개발 언어는 영어, 번역은 한국어예요. 문구는 `FakeLock/Localizable.xcstrings`(String Catalog) 한 곳에 모여 있고, 앱은 macOS 언어 설정을 따라요(앱 안 언어 선택은 없어요).
+
+- 새 문구는 코드에 영어로 써요. AppKit은 `String(localized: "Lock Now")`, SwiftUI는 `Text("…")`·`Button("…")`처럼 리터럴을 그대로 넘기면 돼요. 그다음 `Localizable.xcstrings`에 같은 키로 `ko` 번역을 넣어요(Xcode에서 빌드하면 새 키가 카탈로그에 자동으로 추가돼요). `#if DEBUG` 안 문구는 번역하지 않아요.
+- 언어별 확인은 실행 인자로 해요: `open -n build/Build/Products/Debug/FakeLock.app --args -AppleLanguages '(en)'` (한국어는 `'(ko)'`). 날짜·시계도 이 언어를 따라요.
+
 ## 자동 업데이트 (Sparkle 2)
 
 - 메뉴 → **업데이트 확인…** 또는 설정의 **지금 확인…**. 자동 확인을 켜 두면 하루에 한 번 백그라운드로 확인해요.

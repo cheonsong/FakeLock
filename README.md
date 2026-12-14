@@ -5,7 +5,7 @@
 A macOS menu bar app that makes your Mac **look** locked without actually locking it.
 FakeLock covers every display with a lock screen, and you unlock it with your Mac login password or Touch ID.
 
-![Lock screen](docs/lock-screen.png)
+![Lock screen](docs/en/lock-screen.png)
 
 > [!WARNING]
 > FakeLock is **not a security tool.** Your session stays signed in. Anyone who force-restarts the Mac or connects over SSH or Screen Sharing can still get in.
@@ -28,10 +28,9 @@ Use it when a long build, download, or agent task should keep running while your
 - **Customizable**: record your own shortcut, and choose the background (current wallpaper, an image file or a solid color) and how much to blur it.
 - **Updates itself** when a new version is released.
 
-**Requirements:** macOS 13 Ventura or later. Touch ID needs a Mac or Magic Keyboard with Touch ID.
+**Languages:** English and Korean, following your macOS language.
 
-> [!NOTE]
-> The app's interface is currently in Korean. Menu names below show the Korean label with its English meaning.
+**Requirements:** macOS 13 Ventura or later. Touch ID needs a Mac or Magic Keyboard with Touch ID.
 
 ## Install
 
@@ -70,17 +69,17 @@ An app you build yourself opens without the Gatekeeper warning. On first launch 
 
 | To | Do this |
 |---|---|
-| Lock | Press **⌃⌥⌘L**, or click the lock icon in the menu bar → **지금 잠그기** (Lock Now) |
+| Lock | Press **⌃⌥⌘L**, or click the lock icon in the menu bar → **Lock Now** |
 | Unlock | Touch the Touch ID sensor, or type your Mac login password and press Return |
-| Change settings | Menu bar icon → **설정…** (Settings, ⌘,) |
-| Check for updates | Menu bar icon → **업데이트 확인…** (Check for Updates) |
-| Start at login | Menu bar icon → **로그인 시 실행** (Launch at Login) |
+| Change settings | Menu bar icon → **Settings…** (⌘,) |
+| Check for updates | Menu bar icon → **Check for Updates…** |
+| Start at login | Menu bar icon → **Launch at Login** |
 
 If Touch ID isn't available (for example, with the lid closed on an external display), only the password field is shown.
 
 ## Settings
 
-![Settings](docs/settings.png)
+![Settings](docs/en/settings.png)
 
 - **Lock shortcut**: click the shortcut and press a new combination. It must include ⌃, ⌥ or ⌘. Press Esc to cancel, or ⓧ to remove the shortcut and lock from the menu only.
 - **Background**: current wallpaper (default), an image file, or a solid color. If the image file is moved or deleted, FakeLock falls back to your wallpaper.
@@ -89,7 +88,7 @@ If Touch ID isn't available (for example, with the lid closed on an external dis
 
 | Image background | Solid color |
 |---|---|
-| ![Image background](docs/lock-image.png) | ![Solid color background](docs/lock-color.png) |
+| ![Image background](docs/en/lock-image.png) | ![Solid color background](docs/en/lock-color.png) |
 
 ## Limitations
 
