@@ -1,7 +1,7 @@
 name: Release
 
-# main에 코드가 바뀌어 푸시되면 Release 빌드 → Sparkle 서명 → GitHub Release(zip + appcast.xml)까지 해요.
-# 문서만 바뀐 푸시는 건너뛰어요.
+# main에 코드가 바뀌어 푸시되면 버전 계산 → Release 빌드 → Sparkle 서명 → GitHub Release(zip + appcast.xml)까지 해요.
+# 문서만 바뀐 푸시는 건너뛰어요. 버전 규칙은 scripts/next-version.sh와 docs/DEVELOPMENT.md의 '릴리스'를 보세요.
 on:
   push:
     branches: [main]
@@ -11,10 +11,21 @@ on:
       - 'LICENSE'
       - '.gitignore'
   workflow_dispatch:
+    inputs:
+      bump:
+        description: '올릴 자리. auto는 커밋 접두사로 정해요(feat → minor, ! · BREAKING CHANGE → major, 그 외 → patch)'
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+      version:
+        description: 'X.Y.Z로 직접 지정(비우면 bump를 따라요). 지난 릴리스보다 커야 해요'
+        type: string
+        required: false
 
 permissions:
   contents: write
 
+# 릴리스는 한 번에 하나씩만 돌아요. 앞 릴리스의 태그를 본 뒤에 다음 버전을 계산해서 같은 버전이 두 번 나오지 않아요.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -25,25 +36,55 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: 버전 계산 스크립트 테스트
+        run: scripts/test-next-version.sh
+
+      # 버전(X.Y.Z)은 지난 vX.Y.Z 태그 이후 커밋으로 계산하고,
+      # 빌드 번호(CFBundleVersion, Sparkle이 비교하는 값)는 단조 증가하는 github.run_number예요.
+      - name: 버전 계산
+        id: version
+        env:
+          BUMP: ${{ inputs.bump || 'auto' }}
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          scripts/next-version.sh --bump "$BUMP" --version "$VERSION_INPUT" \
+            --notes "$RUNNER_TEMP/release-notes.md" | tee -a "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/release-notes.md"
+
+      - name: 태그가 원격에 없는지 확인
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "::error::태그 $TAG 이 이미 원격에 있어요"
+            exit 1
+          fi
 
       - name: XcodeGen 설치
         run: brew install xcodegen
 
-      # 버전: MARKETING_VERSION은 project.yml 값, CURRENT_PROJECT_VERSION은 github.run_number.
       # SPARKLE_PRIVATE_KEY 시크릿이 없으면 서명 단계에서 에러로 멈춰요.
       - name: 빌드 · zip · Sparkle 서명 · appcast.xml
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-          RELEASE_NOTES: ${{ github.event.head_commit.message }}
-        run: scripts/release.sh "${{ github.run_number }}"
+          RELEASE_NOTES_FILE: ${{ runner.temp }}/release-notes.md
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: scripts/release.sh "$BUILD_NUMBER" "$APP_VERSION"
 
       - name: GitHub Release 만들기
         env:
           GH_TOKEN: ${{ github.token }}
+          NOTES_FILE: ${{ runner.temp }}/release-notes.md
         run: |
           # shellcheck disable=SC1091
           source dist/release.env
           gh release create "$TAG" "$ZIP" "$APPCAST" \
-            --title "FakeLock $VERSION ($BUILD)" \
+            --title "FakeLock $VERSION" \
             --target "$GITHUB_SHA" \
-            --generate-notes
+            --notes-file "$NOTES_FILE" \
+            --latest

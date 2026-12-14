@@ -45,7 +45,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sonny.FakeLock
         PRODUCT_NAME: FakeLock
-        MARKETING_VERSION: "1.0"
+        # 로컬 빌드 기본값이에요. 릴리스 버전(X.Y.Z)과 빌드 번호는 CI가 계산해 주입해요(docs/DEVELOPMENT.md의 '릴리스').
+        MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual

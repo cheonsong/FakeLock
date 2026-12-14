@@ -1,17 +1,21 @@
 #!/bin/bash
 # Release 빌드 → zip → Sparkle EdDSA 서명 → appcast.xml 생성. GitHub Actions와 로컬에서 같이 써요.
 #
-# 사용법: scripts/release.sh [빌드 번호]
+# 사용법: scripts/release.sh [빌드 번호] [버전]
 #
-# 환경 변수
-#   BUILD_NUMBER          CFBundleVersion. 인자가 우선이고, 둘 다 없으면 1이에요. CI에선 github.run_number.
+# 인자·환경 변수
+#   BUILD_NUMBER          CFBundleVersion(Sparkle이 비교하는 값, 단조 증가 정수). 인자가 우선이고, 둘 다 없으면 1이에요.
+#                         CI에선 github.run_number.
+#   APP_VERSION           CFBundleShortVersionString(X.Y.Z). 인자가 우선이고, 둘 다 없으면 project.yml의
+#                         MARKETING_VERSION이에요. CI에선 scripts/next-version.sh가 계산한 값.
 #   SPARKLE_PRIVATE_KEY   EdDSA 개인키(generate_keys -x로 내보낸 base64 한 줄).
 #                         없으면 로컬에선 로그인 키체인의 키를 쓰고, CI(CI=true)에선 실패해요.
 #   DOWNLOAD_URL_BASE     zip이 올라갈 주소의 앞부분. 기본값은 이 버전의 GitHub Release 다운로드 주소예요.
-#   RELEASE_NOTES         appcast에 넣을 짧은 설명(일반 텍스트). 기본값은 HEAD 커밋 제목이에요.
+#   RELEASE_NOTES_FILE    appcast에 넣을 릴리스 노트(next-version.sh --notes로 만든 Markdown). '- '로 시작하는 줄만 써요.
+#   RELEASE_NOTES         RELEASE_NOTES_FILE이 없을 때 쓸 한 줄 설명. 기본값은 HEAD 커밋 제목이에요.
 #   OUTPUT_DIR            결과물 폴더. 기본값 dist
 #
-# 결과물: $OUTPUT_DIR/FakeLock-<버전>-<빌드>.zip, $OUTPUT_DIR/appcast.xml, $OUTPUT_DIR/release.env(TAG, ZIP 등)
+# 결과물: $OUTPUT_DIR/FakeLock-<버전>.zip, $OUTPUT_DIR/appcast.xml, $OUTPUT_DIR/release.env(TAG, ZIP 등)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,10 +29,15 @@ fail() { echo "::error::$*" >&2; echo "error: $*" >&2; exit 1; }
 step() { echo; echo "▸ $*"; }
 
 [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || fail "빌드 번호는 숫자여야 해요: $BUILD_NUMBER"
-MARKETING_VERSION="$(sed -n 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]*$/\1/p' project.yml | head -n 1)"
-[[ -n "$MARKETING_VERSION" ]] || fail "project.yml에서 MARKETING_VERSION을 찾지 못했어요"
-TAG="v${MARKETING_VERSION}-${BUILD_NUMBER}"
-ZIP_NAME="${APP_NAME}-${MARKETING_VERSION}-${BUILD_NUMBER}.zip"
+MARKETING_VERSION="${2:-${APP_VERSION:-}}"
+if [[ -z "$MARKETING_VERSION" ]]; then
+  MARKETING_VERSION="$(sed -n 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]*$/\1/p' project.yml | head -n 1)"
+  [[ -n "$MARKETING_VERSION" ]] || fail "project.yml에서 MARKETING_VERSION을 찾지 못했어요"
+fi
+MARKETING_VERSION="${MARKETING_VERSION#v}"
+[[ "$MARKETING_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "버전은 X.Y.Z 꼴이어야 해요: $MARKETING_VERSION"
+TAG="v${MARKETING_VERSION}"
+ZIP_NAME="${APP_NAME}-${MARKETING_VERSION}.zip"
 DOWNLOAD_URL_BASE="${DOWNLOAD_URL_BASE:-https://github.com/${REPO_SLUG}/releases/download/${TAG}}"
 echo "버전 ${MARKETING_VERSION} (${BUILD_NUMBER}) · 태그 ${TAG}"
 
@@ -91,9 +100,16 @@ swift scripts/verify-ed-signature.swift "$PUBLIC_KEY" "$SIGNATURE" "$ZIP" \
 # 4. appcast.xml --------------------------------------------------------------
 step "appcast.xml"
 xml_escape() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'; }
-NOTES="${RELEASE_NOTES:-$(git log -1 --format=%s 2>/dev/null || echo "")}"
-NOTES="$(printf '%s\n' "$NOTES" | head -n 1)" # 커밋 메시지는 제목 줄만 써요.
-NOTES_ESCAPED="$(printf '%s' "$NOTES" | xml_escape)"
+# 릴리스 노트 파일이 있으면 '- '로 시작하는 줄을 <li>로, 없으면 한 줄 설명을 <p>로 넣어요.
+if [[ -n "${RELEASE_NOTES_FILE:-}" ]]; then
+  [[ -f "$RELEASE_NOTES_FILE" ]] || fail "릴리스 노트 파일이 없어요: $RELEASE_NOTES_FILE"
+  NOTES_HTML="<ul>$(sed -n 's/^- //p' "$RELEASE_NOTES_FILE" | xml_escape | sed 's|.*|<li>&</li>|' | tr -d '\n')</ul>"
+else
+  NOTES="${RELEASE_NOTES:-$(git log -1 --format=%s 2>/dev/null || echo "")}"
+  NOTES="$(printf '%s\n' "$NOTES" | head -n 1)" # 커밋 메시지는 제목 줄만 써요.
+  NOTES_HTML="<p>$(printf '%s' "$NOTES" | xml_escape)</p>"
+fi
+NOTES_HTML="${NOTES_HTML//]]>/]]&gt;}"
 PUB_DATE="$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')"
 RELEASE_PAGE="https://github.com/${REPO_SLUG}/releases/tag/${TAG}"
 APPCAST="$OUTPUT_DIR/appcast.xml"
@@ -113,7 +129,7 @@ cat > "$APPCAST" <<XML
       <sparkle:shortVersionString>${MARKETING_VERSION}</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>${MIN_SYSTEM}</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>${RELEASE_PAGE}</sparkle:fullReleaseNotesLink>
-      <description><![CDATA[<p>${NOTES_ESCAPED}</p>]]></description>
+      <description><![CDATA[${NOTES_HTML}]]></description>
       <enclosure url="${DOWNLOAD_URL_BASE}/${ZIP_NAME}" length="${LENGTH}" type="application/octet-stream" sparkle:edSignature="${SIGNATURE}"/>
     </item>
   </channel>
