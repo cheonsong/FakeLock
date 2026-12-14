@@ -115,3 +115,7 @@ open -n build/Build/Products/Debug/FakeLock.app --args -debugMaxLockSeconds 30 -
 - 잠금 중 키 입력이 다른 앱으로 새지 않으려면 FakeLock이 활성 앱이어야 해요. macOS 14+의 `NSApp.activate()`는 협조적 활성화라서
   다른 앱이 앞에 있으면 포커스를 못 가져와요. 그래서 deprecated인 `activate(ignoringOtherApps: true)`를 쓰고,
   잠금 직후·비활성화될 때마다 key window인지 확인해서 다시 가져와요. 이후 macOS에서 이 API가 막히면 이 부분을 다시 봐야 해요.
+
+## 라이선스
+
+[MIT](LICENSE)
