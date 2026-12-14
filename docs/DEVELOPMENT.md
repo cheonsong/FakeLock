@@ -86,16 +86,46 @@ EdDSA가 맞으면 새 앱의 코드 서명은 "유효한지"만 보고 서명�
 main에 코드가 바뀐 커밋을 푸시하면 [`.github/workflows/release.yml`](../.github/workflows/release.yml)이 macOS 러너에서 자동으로 릴리스해요.
 README·`docs/`·LICENSE만 바뀐 푸시는 건너뛰어요. Actions 탭에서 수동 실행(workflow_dispatch)도 돼요.
 
-1. 버전: `MARKETING_VERSION`은 `project.yml` 값, `CURRENT_PROJECT_VERSION`(Sparkle이 비교하는 빌드 번호)은 `github.run_number`
-2. `xcodegen` + Release 빌드(유니버설, ad-hoc 서명) → `ditto -c -k --keepParent`로 zip
+1. 버전 계산: [`scripts/next-version.sh`](../scripts/next-version.sh)가 지난 `vX.Y.Z` 태그 이후 커밋으로 다음 버전과 릴리스 노트를 만들어요(아래 '버전 규칙')
+2. `xcodegen` + Release 빌드(유니버설, ad-hoc 서명) → `ditto -c -k --keepParent`로 `FakeLock-X.Y.Z.zip`
 3. Sparkle `sign_update`로 zip 서명 → 앱의 `SUPublicEDKey`로 다시 검증 → `appcast.xml` 작성 후 피드도 서명
-4. `v<버전>-<빌드>` 태그로 GitHub Release를 만들고 zip과 `appcast.xml`을 첨부(`GITHUB_TOKEN`, `contents: write`)
+4. `vX.Y.Z` 태그로 GitHub Release(제목 `FakeLock X.Y.Z`)를 만들고 zip과 `appcast.xml`을 첨부(`GITHUB_TOKEN`, `contents: write`)
 
 빌드·서명·appcast는 [`scripts/release.sh`](../scripts/release.sh) 하나로 되어 있어서 로컬에서도 똑같이 돌릴 수 있어요.
 
 ```sh
-scripts/release.sh 42                                   # 키체인의 Sparkle 키로 서명 → dist/
-SPARKLE_PRIVATE_KEY="$(cat key.txt)" scripts/release.sh 42   # CI처럼 키를 직접 넘겨서
+scripts/release.sh 42 1.2.3                                   # 키체인의 Sparkle 키로 서명 → dist/
+SPARKLE_PRIVATE_KEY="$(cat key.txt)" scripts/release.sh 42 1.2.3   # CI처럼 키를 직접 넘겨서
+```
+
+### 버전 규칙
+
+버전은 두 가지예요.
+
+| 값 | 무엇 | 정하는 방법 |
+|---|---|---|
+| `CFBundleShortVersionString` | 사람이 보는 버전 `X.Y.Z`. 태그·Release 이름, appcast의 `sparkle:shortVersionString` | 지난 `vX.Y.Z` 태그 이후 커밋 접두사로 올려요 |
+| `CFBundleVersion` | Sparkle이 "더 새 버전인가"를 비교하는 빌드 번호. appcast의 `sparkle:version` | `github.run_number`. 항상 늘어나는 정수라 따로 관리하지 않아요 |
+
+커밋 접두사([Conventional Commits](https://www.conventionalcommits.org/))에 따라 지난 릴리스 이후 커밋 중 가장 큰 쪽으로 올려요.
+
+| 커밋 | 올리는 자리 | 예 (1.4.2에서) |
+|---|---|---|
+| `feat!:` · `fix(ui)!:`처럼 `!`가 붙거나, 본문에 `BREAKING CHANGE:` 줄 | major | 2.0.0 |
+| `feat:` | minor | 1.5.0 |
+| 그 외(`fix` · `perf` · `refactor` · `chore` · `ci` · `docs` · 접두사 없음) | patch | 1.4.3 |
+
+- `vX.Y.Z` 태그가 하나도 없을 땐 1.0.0을 기준으로 하고, 옛 형식 태그(`v1.0-3`) 이후 커밋만 봐요. 그래서 첫 SemVer 릴리스는 v1.0.1이에요.
+- `project.yml`의 `MARKETING_VERSION`은 로컬 빌드의 기본값일 뿐이고 릴리스에는 쓰지 않아요.
+- 릴리스는 `concurrency: release`로 한 번에 하나만 돌아요. 같은 태그가 이미 있으면 실패해요.
+
+**직접 정하기.** Actions → Release → **Run workflow**에서 `bump`(`patch` · `minor` · `major`)나 `version`(`X.Y.Z`, 지난 릴리스보다 커야 해요)을 고르면 돼요. `version`이 `bump`보다 우선이에요.
+
+**미리 보기·테스트.** 계산만 해 보고 싶으면 로컬에서 돌려 봐요.
+
+```sh
+scripts/next-version.sh --notes /dev/stdout   # 다음 버전과 릴리스 노트
+scripts/test-next-version.sh                  # 커밋 메시지 케이스 테스트(CI에서도 먼저 돌아요)
 ```
 
 ### 서명 키와 시크릿 등록 (처음 한 번)
