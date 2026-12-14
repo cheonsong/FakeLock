@@ -53,18 +53,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
 
-        lockMenuItem = NSMenuItem(title: "지금 잠그기", action: #selector(lockNow), keyEquivalent: "")
+        lockMenuItem = NSMenuItem(title: String(localized: "Lock Now"), action: #selector(lockNow), keyEquivalent: "")
         lockMenuItem.target = self
         menu.addItem(lockMenuItem)
         menu.addItem(.separator())
 
-        let settingsItem = NSMenuItem(title: "설정…", action: #selector(openSettings), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: String(localized: "Settings…"), action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
-        let updateItem = NSMenuItem(title: "업데이트 확인…", action: #selector(checkForUpdates), keyEquivalent: "")
+        let updateItem = NSMenuItem(title: String(localized: "Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: "")
         updateItem.target = self
         menu.addItem(updateItem)
-        loginItemMenuItem = NSMenuItem(title: "로그인 시 실행", action: #selector(toggleLoginItem), keyEquivalent: "")
+        loginItemMenuItem = NSMenuItem(title: String(localized: "Launch at Login"), action: #selector(toggleLoginItem), keyEquivalent: "")
         loginItemMenuItem.target = self
         menu.addItem(loginItemMenuItem)
 
@@ -89,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "FakeLock 종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: String(localized: "Quit FakeLock"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
 
         statusItem.menu = menu
@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateLockMenuItem(_ combo: KeyCombo?) {
         lockMenuItem.keyEquivalent = combo?.menuKeyEquivalent ?? ""
         lockMenuItem.keyEquivalentModifierMask = combo?.modifierFlags ?? []
-        debugLog("menu shortcut → \(combo?.displayString ?? "없음")")
+        debugLog("menu shortcut → \(combo?.displayString ?? "none")")
     }
 
     @objc private func openSettings() {
@@ -131,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try LoginItem.setEnabled(!LoginItem.isEnabled)
         } catch {
             let alert = NSAlert(error: error)
-            alert.messageText = "로그인 시 실행 설정을 바꾸지 못했어요"
+            alert.messageText = String(localized: "Couldn’t change the Launch at Login setting.")
             alert.runModal()
         }
     }
@@ -162,7 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if defaults.bool(forKey: DebugSettings.fireLockHotKeyKey) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
                 guard let self else { return }
-                let current = self.settings.lockShortcut?.displayString ?? "없음"
+                let current = self.settings.lockShortcut?.displayString ?? "none"
                 guard let hotKey = self.shortcutCenter.hotKey else {
                     debugLog("debugFireLockHotKey: no registered hot key (\(current))")
                     return

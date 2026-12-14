@@ -4,6 +4,8 @@ options:
   deploymentTarget:
     macOS: "13.0"
   createIntermediateGroups: true
+  # 개발 언어는 영어, 번역은 FakeLock/Localizable.xcstrings(String Catalog)에 있어요.
+  developmentLanguage: en
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
@@ -27,6 +29,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ko]
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSHumanReadableCopyright: "© 2026 cheonsong"
         # Sparkle 자동 업데이트. 피드는 최신 GitHub Release에 첨부된 appcast.xml이에요(README 참고).
@@ -48,6 +52,8 @@ targets:
         DEVELOPMENT_TEAM: ""
         ENABLE_HARDENED_RUNTIME: NO
         COMBINE_HIDPI_IMAGES: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG

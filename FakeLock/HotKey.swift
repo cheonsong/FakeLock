@@ -88,14 +88,14 @@ final class LockShortcutCenter {
         var errorDescription: String? {
             switch self {
             case .missingModifier:
-                return "⌃, ⌥, ⌘ 중 하나 이상을 함께 눌러야 해요."
+                return String(localized: "The shortcut must include ⌃, ⌥ or ⌘.")
             case .systemShortcut(let combo):
-                return "\(combo)는 macOS 시스템 단축키로 쓰이고 있어요. 다른 조합을 골라 주세요."
+                return String(localized: "\(combo) is used by a macOS system shortcut. Choose a different combination.")
             case .registrationFailed(let status):
                 if status == OSStatus(eventHotKeyExistsErr) {
-                    return "이미 등록된 단축키예요. 다른 조합을 골라 주세요."
+                    return String(localized: "This shortcut is already in use. Choose a different combination.")
                 }
-                return "단축키를 등록하지 못했어요 (오류 \(status))."
+                return String(localized: "Couldn’t register the shortcut (error \(Int(status))).")
             }
         }
     }

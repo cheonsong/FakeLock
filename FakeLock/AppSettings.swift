@@ -7,9 +7,9 @@ enum BackgroundMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .desktop: return "현재 바탕화면"
-        case .image: return "이미지 파일"
-        case .color: return "단색"
+        case .desktop: return String(localized: "Current Wallpaper")
+        case .image: return String(localized: "Image File")
+        case .color: return String(localized: "Solid Color")
         }
     }
 }

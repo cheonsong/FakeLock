@@ -48,7 +48,7 @@ final class BiometricSession {
 
     func start(completion: @escaping (Outcome) -> Void) {
         context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
-                               localizedReason: "잠금을 해제하려면 Touch ID를 사용하세요") { [weak self] success, error in
+                               localizedReason: String(localized: "unlock the screen")) { [weak self] success, error in
             DispatchQueue.main.async {
                 guard let self, !self.finished else { return }
                 self.finished = true
@@ -58,9 +58,8 @@ final class BiometricSession {
                     let code = (error as? LAError)?.code
                     NSLog("FakeLock: Touch ID 실패 %@", String(describing: error))
                     switch code {
-                    case .biometryLockout: completion(.fallback("Touch ID가 잠겼어요. 암호를 입력하세요"))
-                    case .appCancel, .systemCancel: completion(.fallback("암호 입력"))
-                    default: completion(.fallback("암호 입력"))
+                    case .biometryLockout: completion(.fallback(String(localized: "Touch ID is locked. Enter your password.")))
+                    default: completion(.fallback(String(localized: "Enter Password")))
                     }
                 }
             }

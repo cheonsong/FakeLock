@@ -156,7 +156,7 @@ final class LockView: NSView, NSTextFieldDelegate {
         field.textColor = .white
         field.font = .systemFont(ofSize: 13)
         field.alignment = .left
-        field.placeholderAttributedString = NSAttributedString(string: "암호 입력", attributes: [
+        field.placeholderAttributedString = NSAttributedString(string: String(localized: "Enter Password"), attributes: [
             .foregroundColor: NSColor.white.withAlphaComponent(0.6),
             .font: NSFont.systemFont(ofSize: 13),
         ])
@@ -167,7 +167,7 @@ final class LockView: NSView, NSTextFieldDelegate {
         container.addSubview(field)
 
         let hint = LockView.label(size: 12, weight: .medium, alpha: 0.7)
-        hint.stringValue = "암호 입력"
+        hint.stringValue = String(localized: "Enter Password")
 
         let holder = NSView()
         holder.translatesAutoresizingMaskIntoConstraints = false
@@ -233,7 +233,7 @@ final class LockView: NSView, NSTextFieldDelegate {
             view.heightAnchor.constraint(lessThanOrEqualTo: holder.heightAnchor),
         ])
         holder.isHidden = false
-        setHint("Touch ID 또는 암호 입력")
+        setHint(String(localized: "Touch ID or Enter Password"))
     }
 
     func hideBiometricView(hint: String) {
@@ -251,7 +251,7 @@ final class LockView: NSView, NSTextFieldDelegate {
         shake.duration = 0.45
         shake.timingFunction = CAMediaTimingFunction(name: .easeOut)
         layer.add(shake, forKey: "shake")
-        setHint("암호가 틀렸어요")
+        setHint(String(localized: "Incorrect password"))
         NSSound.beep()
     }
 

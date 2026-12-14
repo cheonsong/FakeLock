@@ -18,8 +18,8 @@ final class ShortcutRecorderModel: ObservableObject {
     }
 
     var title: String {
-        if isRecording { return "단축키 입력…" }
-        return settings.lockShortcut?.displayString ?? "없음"
+        if isRecording { return String(localized: "Type Shortcut…") }
+        return settings.lockShortcut?.displayString ?? String(localized: "None")
     }
 
     func toggleRecording() {
@@ -29,7 +29,7 @@ final class ShortcutRecorderModel: ObservableObject {
     func start() {
         guard !isRecording else { return }
         isRecording = true
-        setMessage("새 조합을 누르세요. Esc를 누르면 취소해요.", error: false)
+        setMessage(String(localized: "Press a new key combination. Press Esc to cancel."), error: false)
         center.suspend()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, self.isRecording else { return event }
@@ -47,7 +47,7 @@ final class ShortcutRecorderModel: ObservableObject {
     func clear() {
         stopRecording()
         _ = center.apply(nil)
-        setMessage("단축키를 지웠어요. 메뉴에서 잠글 수 있어요.", error: false)
+        setMessage(String(localized: "Shortcut cleared. You can still lock from the menu bar."), error: false)
     }
 
     func resetToDefault() {
@@ -68,7 +68,7 @@ final class ShortcutRecorderModel: ObservableObject {
         }
         let combo = KeyCombo(keyCode: keyCode, flags: mods)
         guard combo.hasRequiredModifier else {
-            setMessage("⌃, ⌥, ⌘ 중 하나 이상을 함께 눌러 주세요.", error: true)
+            setMessage(String(localized: "Include at least one of ⌃, ⌥ or ⌘."), error: true)
             NSSound.beep()
             return // 계속 녹화해요.
         }
@@ -79,7 +79,7 @@ final class ShortcutRecorderModel: ObservableObject {
     private func save(_ combo: KeyCombo) {
         switch center.apply(combo) {
         case .success:
-            setMessage("\(combo.displayString)로 바꿨어요.", error: false)
+            setMessage(String(localized: "Shortcut changed to \(combo.displayString)."), error: false)
         case .failure(let error):
             setMessage(error.localizedDescription, error: true)
             NSSound.beep()
@@ -117,7 +117,7 @@ struct ShortcutRecorderView: View {
                         .foregroundStyle(model.isRecording ? Color.accentColor : Color.primary)
                         .frame(minWidth: 132)
                 }
-                .help(model.isRecording ? "Esc: 취소" : "누른 다음 새 단축키를 입력해요")
+                .help(model.isRecording ? Text("Press Esc to cancel") : Text("Click, then type a new shortcut"))
 
                 if settings.lockShortcut != nil || model.isRecording {
                     Button {
@@ -126,10 +126,10 @@ struct ShortcutRecorderView: View {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
-                    .help("단축키 지우기")
+                    .help("Clear Shortcut")
                 }
                 if settings.lockShortcut != .defaultLock {
-                    Button("기본값", action: model.resetToDefault)
+                    Button("Restore Default", action: model.resetToDefault)
                         .controlSize(.small)
                 }
             }

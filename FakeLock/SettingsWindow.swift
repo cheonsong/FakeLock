@@ -11,7 +11,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let view = SettingsView(settings: settings, recorder: recorder, updater: updater)
         let hosting = NSHostingController(rootView: view)
         let window = NSWindow(contentViewController: hosting)
-        window.title = "FakeLock 설정"
+        window.title = String(localized: "FakeLock Settings")
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         super.init(window: window)
@@ -51,15 +51,15 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("잠금 단축키") {
-                LabeledContent("지금 잠그기") {
+            Section("Lock Shortcut") {
+                LabeledContent("Lock Now") {
                     ShortcutRecorderView(model: recorder, settings: settings)
                 }
                 ShortcutRecorderMessage(model: recorder)
             }
 
-            Section("배경화면") {
-                Picker("배경", selection: modeBinding) {
+            Section("Background") {
+                Picker("Style", selection: modeBinding) {
                     ForEach(BackgroundMode.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -68,25 +68,25 @@ struct SettingsView: View {
                 case .desktop:
                     EmptyView()
                 case .image:
-                    LabeledContent("이미지") {
+                    LabeledContent("Image") {
                         HStack {
-                            Text(settings.backgroundImagePath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "선택 안 함")
+                            Text(settings.backgroundImagePath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? String(localized: "None Selected"))
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                                 .foregroundStyle(.secondary)
-                            Button("선택…") { chooseImage() }
+                            Button("Choose…") { chooseImage() }
                         }
                     }
                 case .color:
-                    ColorPicker("색", selection: colorBinding, supportsOpacity: false)
+                    ColorPicker("Color", selection: colorBinding, supportsOpacity: false)
                 }
 
                 if settings.backgroundMode != .color {
-                    LabeledContent("흐림") {
+                    LabeledContent("Blur") {
                         HStack {
                             Slider(value: $settings.blurRadius, in: 0...AppSettings.maxBlurRadius)
                                 .frame(width: 180)
-                            Text(settings.blurRadius < 0.5 ? "없음" : "\(Int(settings.blurRadius.rounded()))")
+                            (settings.blurRadius < 0.5 ? Text("Off") : Text(verbatim: "\(Int(settings.blurRadius.rounded()))"))
                                 .monospacedDigit()
                                 .frame(width: 32, alignment: .trailing)
                                 .foregroundStyle(.secondary)
@@ -101,10 +101,10 @@ struct SettingsView: View {
                 }
             }
 
-            Section("업데이트") {
-                Toggle("자동으로 업데이트 확인", isOn: $updater.automaticallyChecks)
-                LabeledContent("버전 \(updater.versionString)") {
-                    Button("지금 확인…") { updater.checkForUpdates() }
+            Section("Updates") {
+                Toggle("Automatically check for updates", isOn: $updater.automaticallyChecks)
+                LabeledContent("Version \(updater.versionString)") {
+                    Button("Check Now…") { updater.checkForUpdates() }
                         .disabled(!updater.canCheck)
                 }
             }
@@ -139,7 +139,7 @@ struct SettingsView: View {
         .frame(width: Self.previewWidth, height: height)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
-        .accessibilityLabel("잠금화면 배경 미리보기")
+        .accessibilityLabel("Lock screen background preview")
     }
 
     private var previewHeight: CGFloat {
@@ -178,7 +178,7 @@ struct SettingsView: View {
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.message = "잠금화면 배경으로 쓸 이미지를 골라요"
+        panel.message = String(localized: "Choose an image for the lock screen background.")
         if let path = settings.backgroundImagePath {
             panel.directoryURL = URL(fileURLWithPath: path).deletingLastPathComponent()
         }

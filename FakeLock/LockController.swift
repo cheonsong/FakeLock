@@ -152,7 +152,7 @@ final class LockController: LockViewDelegate {
         guard !biometricDone, let primary = primaryView else { return }
         let session = BiometricSession()
         guard session.isAvailable else {
-            primary.hideBiometricView(hint: "암호 입력")
+            primary.hideBiometricView(hint: String(localized: "Enter Password"))
             return
         }
         biometric = session
