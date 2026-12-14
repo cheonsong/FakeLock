@@ -1,0 +1,49 @@
+name: Release
+
+# main에 코드가 바뀌어 푸시되면 Release 빌드 → Sparkle 서명 → GitHub Release(zip + appcast.xml)까지 해요.
+# 문서만 바뀐 푸시는 건너뛰어요.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - '.gitignore'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: XcodeGen 설치
+        run: brew install xcodegen
+
+      # 버전: MARKETING_VERSION은 project.yml 값, CURRENT_PROJECT_VERSION은 github.run_number.
+      # SPARKLE_PRIVATE_KEY 시크릿이 없으면 서명 단계에서 에러로 멈춰요.
+      - name: 빌드 · zip · Sparkle 서명 · appcast.xml
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          RELEASE_NOTES: ${{ github.event.head_commit.message }}
+        run: scripts/release.sh "${{ github.run_number }}"
+
+      - name: GitHub Release 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # shellcheck disable=SC1091
+          source dist/release.env
+          gh release create "$TAG" "$ZIP" "$APPCAST" \
+            --title "FakeLock $VERSION ($BUILD)" \
+            --target "$GITHUB_SHA" \
+            --generate-notes
